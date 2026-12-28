@@ -95,8 +95,23 @@
 
       const WIDTH = canvas.width;
       const HEIGHT = canvas.height;
+      const MAX_DT = 0.05; // Clamp deltaTime to 50ms to prevent huge jumps
 
-      function render() {
+      // Global game state
+      const state = {
+        status: "title", // 'title' | 'playing' | 'won' | 'lost'
+        level: 1,
+        time: 0,
+      };
+      window.gameState = state;
+
+      function update(dt) {
+        if (state.status === "playing") {
+          state.time += dt;
+        }
+      }
+
+      function draw(ctx) {
         // Dark terracotta canvas backdrop
         const bg = ctx.createLinearGradient(0, 0, 0, HEIGHT);
         bg.addColorStop(0, "#431d16");
@@ -109,15 +124,46 @@
         ctx.lineWidth = 1;
         ctx.strokeRect(16.5, 16.5, WIDTH - 33, HEIGHT - 33);
 
-        // Minimal center label for Phase 1
-        ctx.fillStyle = "rgba(243, 214, 188, 0.45)";
-        ctx.font = "16px Georgia, serif";
+        // Minimal HUD status readout
+        ctx.fillStyle = "rgba(243, 214, 188, 0.65)";
+        ctx.font = "14px Georgia, serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(`Status: ${state.status}`, 32, 30);
+        ctx.fillText(`Level: ${state.level}`, 32, 50);
+        ctx.fillText(`Time: ${state.time.toFixed(2)}s`, 32, 70);
+
+        // Minimal center label for current state
+        ctx.fillStyle = "rgba(243, 214, 188, 0.5)";
+        ctx.font = "18px Georgia, serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillText("960 × 540 Canvas Ready", WIDTH / 2, HEIGHT / 2);
+        const labelMap = {
+          title: "Marimba Archimedes — Title",
+          playing: "Playing...",
+          won: "You Won!",
+          lost: "Game Over",
+        };
+        ctx.fillText(labelMap[state.status] || state.status, WIDTH / 2, HEIGHT / 2);
       }
 
-      render();
+      let lastTimestamp = null;
+
+      function loop(timestamp) {
+        if (lastTimestamp === null) {
+          lastTimestamp = timestamp;
+        }
+        const rawDt = (timestamp - lastTimestamp) / 1000;
+        const dt = Math.min(Math.max(rawDt, 0), MAX_DT);
+        lastTimestamp = timestamp;
+
+        update(dt);
+        draw(ctx);
+
+        requestAnimationFrame(loop);
+      }
+
+      requestAnimationFrame(loop);
     })();
   </script>
 </body>
